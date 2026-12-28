@@ -9,6 +9,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val coexistBuild = System.getenv("BUILD_COEXIST") == "1"
+
 android {
     namespace = "org.fcitx.fcitx5.android"
 
@@ -41,9 +43,15 @@ android {
 
     buildTypes {
         release {
+            if (coexistBuild) {
+                // 测试共存模式（BUILD_COEXIST=1）：独立包名后缀与应用名，可与官方原版并排安装
+                applicationIdSuffix = ".vault"
+                resValue("string", "app_name", "\"Ifboard 密码库\"")
+            } else {
+                resValue("string", "app_name", "@string/app_name_release")
+            }
             resValue("mipmap", "app_icon", "@mipmap/ic_launcher")
             resValue("mipmap", "app_icon_round", "@mipmap/ic_launcher_round")
-            resValue("string", "app_name", "@string/app_name_release")
             proguardFile("proguard-rules.pro")
         }
         debug {
@@ -120,6 +128,11 @@ dependencies {
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
     // Ifboard: WebDAV sync and GitHub update check
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Ifboard: 键盘内只读加载 WebDAV .kdbx（MIT，内置密码学实现，不依赖 GPL 的 KeepassLib）
+    // kotpass 0.13.0 fat jar 内嵌了 5 个旧版 org.apache.commons.lang3 类，与 commons-lang3:3.16.0 冲突；
+    // stripped jar 仅剔除这 5 个类（由 commons-lang3:3.16.0 提供），其余原样保留。
+    implementation(files("libs/kotpass-0.13.0-stripped.jar"))
+    implementation("com.squareup.okio:okio-jvm:3.15.0")
     implementation(libs.arrow.core)
     implementation(libs.arrow.functions)
     implementation(libs.imagecropper)
